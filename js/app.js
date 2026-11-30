@@ -514,7 +514,8 @@ function measureTarget(r) {
   const pmMeas = { pmra: (-dx * g.scale * 1000) / r.dt, pmdec: (dy * g.scale * 1000) / r.dt };
   const fA = aperture(st.a, n, mA.x, mA.y), fB = aperture(st.b, n, mB.x, mB.y);
   const snr = pair ? Math.min(pair.a.snr, pair.b.snr) : Math.min(fA.flux / (fA.err || 1), fB.flux / (fB.err || 1));
-  const detected = Boolean(pair) || (snr > 5 && isTarget({ a: mA }));
+  // Só aceita a medida quando o alvo foi detectado e associado nas duas épocas; recentrar em ruído gera deslocamentos espúrios.
+  const detected = Boolean(pair);
   const errPx = Math.hypot(r.reg.scatter, 1.5 / Math.max(snr, 1), 0.1, mA.saturated || mB.saturated ? 0.3 : 0);
   const ok = Math.hypot(dx - pdx, dy - pdy) <= 3 * errPx;
   const text = detected
