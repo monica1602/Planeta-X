@@ -660,7 +660,7 @@ function makeReport() {
   $("sel-modo").value = "lado";
   render();
   const html = buildReportHTML({
-    meta: state.meta, band: state.band, epochA: state.detRun.eA, epochB: state.detRun.eB, reg: state.detRun.reg,
+    meta: state.meta, band: state.band, epochA: { ...state.detRun.eA, frames: state.stacks.A }, epochB: { ...state.detRun.eB, frames: state.stacks.B }, reg: state.detRun.reg,
     cands: state.cands, target: state.targetMeasure, variability: state.varResult, marks: state.marks,
     images: reportImages(), params: state.detRun.params,
   });
