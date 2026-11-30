@@ -1,0 +1,82 @@
+[
+ {
+  "id": "barnard",
+  "name": "Estrela de Barnard",
+  "kind": "Anã vermelha (M4V) — maior movimento próprio conhecido",
+  "ra": 269.4462683,
+  "dec": 4.7682045,
+  "bands": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6"
+  ],
+  "n_frames": 238
+ },
+ {
+  "id": "eps-indi-b",
+  "name": "Epsilon Indi B",
+  "kind": "Par de anãs marrons (T1 + T6) a 3,6 pc",
+  "ra": 331.0966534,
+  "dec": -56.8006627,
+  "bands": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6"
+  ],
+  "n_frames": 283
+ },
+ {
+  "id": "wise-0855",
+  "name": "WISE 0855−0714",
+  "kind": "Anã marrom Y (≈250 K) — objeto mais frio conhecido fora do Sistema Solar",
+  "ra": 133.7599473,
+  "dec": -7.241782,
+  "bands": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6"
+  ],
+  "n_frames": 258
+ },
+ {
+  "id": "rw-aur",
+  "name": "RW Aurigae",
+  "kind": "Sistema binário de estrelas T Tauri jovens",
+  "ra": 76.9560897,
+  "dec": 30.4011285,
+  "bands": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6"
+  ],
+  "n_frames": 223
+ },
+ {
+  "id": "r-dra",
+  "name": "R Draconis",
+  "kind": "Estrela variável Mira (período ~246 dias)",
+  "ra": 248.1672331,
+  "dec": 66.7550238,
+  "bands": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5",
+   "D6"
+  ],
+  "n_frames": 277
+ }
+]

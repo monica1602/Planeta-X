@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPHEREx Motion Explorer — Planeta X e SPHEREx</title>
+  <meta name="description" content="Explore o céu infravermelho da SPHEREx, compare imagens ao longo do tempo e identifique objetos que se deslocam ou mudam de brilho.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="20" cy="20" rx="17" ry="6" fill="none" stroke="currentColor" stroke-width="1.5" transform="rotate(-25 20 20)"/><circle cx="29" cy="13" r="3" fill="#ff6b3d"/></svg>
+      <div><strong>SPHEREx Motion Explorer</strong><span>Observatório virtual · Máquina do tempo · Detector de movimento</span></div>
+    </div>
+    <nav aria-label="Etapas">
+      <a href="#etapa1">1 Coordenadas</a>
+      <a href="#etapa2">2 Observações</a>
+      <a href="#etapa3">3 Comparação</a>
+      <a href="#etapa4">4 Detecção</a>
+      <a href="#etapa5">5 Resultados</a>
+      <a href="#ciencia">Ciência</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="hero">
+      <div>
+        <h1>Explore o céu infravermelho e encontre o que se move</h1>
+        <p>Imagens <b>reais</b> da missão SPHEREx da NASA (Data Release 1, IRSA) alinhadas numa grade comum. Escolha uma região, compare épocas, veja a subtração das imagens e deixe o detector apontar candidatos a movimento — sempre com indicadores de confiabilidade e comparação com os catálogos Gaia DR3 e CatWISE2020.</p>
+        <div class="acoes">
+          <button id="btn-tour" class="primario">Começar com a Estrela de Barnard</button>
+          <a class="botao" href="#ciencia">Como funciona</a>
+        </div>
+        <p class="aviso-curto">“Planeta X” é o nome do desafio. A ferramenta aponta <b>candidatos</b>; nenhuma descoberta é afirmada sem validação científica independente.</p>
+      </div>
+      <ol class="guia">
+        <li><b>Coordenadas</b> — digite AR/Dec, um nome ou escolha um alvo do desafio.</li>
+        <li><b>Observações</b> — veja as imagens SPHEREx por data, detector e comprimento de onda.</li>
+        <li><b>Comparação temporal</b> — anime, compare lado a lado e subtraia épocas.</li>
+        <li><b>Detecção</b> — candidatos a movimento, confiabilidade e curva de brilho.</li>
+        <li><b>Resultados</b> — marque, gere relatório e compartilhe um link.</li>
+      </ol>
+    </section>
+
+    <section id="etapa1" class="etapa">
+      <h2><span>1</span> Seleção de coordenadas</h2>
+      <div class="duas">
+        <div>
+          <form id="form-coord" class="cartao" autocomplete="off">
+            <label>Nome do objeto <small>(resolvido pelo Sesame/CDS)</small>
+              <div class="linha"><input id="in-nome" placeholder="ex.: Barnard's star, R Dra"><button type="button" id="btn-nome">Buscar</button></div>
+            </label>
+            <div class="linha">
+              <label>Ascensão reta (AR)<input id="in-ra" placeholder="08h55m10,831s ou 133.795" required></label>
+              <label>Declinação (Dec)<input id="in-dec" placeholder="-07°14'42,53&quot; ou -7.245" required></label>
+            </div>
+            <label>Campo de visão do mapa: <output id="out-fov">30′</output>
+              <input id="in-fov" type="range" min="3" max="240" value="30">
+            </label>
+            <div class="linha">
+              <button type="submit" class="primario">Ir para a região</button>
+              <button type="button" id="btn-explorar">Explorar imagens desta região</button>
+            </div>
+            <p id="coord-msg" class="msg" role="status"></p>
+          </form>
+          <h3>Alvos do desafio (dados pré-processados)</h3>
+          <div id="alvos" class="alvos"></div>
+          <div id="regiao-livre" class="cartao oculto"></div>
+        </div>
+        <div>
+          <div class="linha mapa-topo">
+            <label>Camada do mapa
+              <select id="sel-survey">
+                <option value="CDS/P/SPHEREx/QR2/color">SPHEREx (cor, QR2)</option>
+                <option value="CDS/P/SPHEREx/QR2/D1">SPHEREx D1 (0,75–1,1 µm)</option>
+                <option value="CDS/P/SPHEREx/QR2/D3">SPHEREx D3 (1,6–2,4 µm)</option>
+                <option value="CDS/P/SPHEREx/QR2/D6">SPHEREx D6 (4,4–5,0 µm)</option>
+                <option value="CDS/P/2MASS/color">2MASS (cor)</option>
+                <option value="CDS/P/allWISE/color">AllWISE (cor)</option>
+                <option value="CDS/P/DSS2/color">DSS2 (óptico)</option>
+              </select>
+            </label>
+          </div>
+          <div id="aladin" class="mapa" aria-label="Mapa interativo do céu"></div>
+          <p class="nota">Mapa: Aladin Lite (CDS) com HiPS SPHEREx. Clique no céu para preencher AR/Dec.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="etapa2" class="etapa">
+      <h2><span>2</span> Observações SPHEREx disponíveis</h2>
+      <div id="info-alvo" class="cartao">Escolha um alvo na etapa 1.</div>
+      <div class="linha">
+        <label>Detector / banda <select id="sel-band"></select></label>
+        <span id="band-info" class="nota"></span>
+      </div>
+      <div class="duas">
+        <div><h3>Linha do tempo das observações</h3><div id="plot-timeline" class="plotbox"></div></div>
+        <div><h3>Épocas</h3><div id="lista-epocas"></div></div>
+      </div>
+      <details>
+        <summary>Tabela de observações (arquivos FITS originais)</summary>
+        <div class="tabela"><table id="tab-obs"><thead><tr><th>#</th><th>obs_id</th><th>Data (UTC)</th><th>λ no alvo</th><th>Largura</th><th>PSF</th><th>Pixels ruins</th><th>FITS</th></tr></thead><tbody></tbody></table></div>
+      </details>
+    </section>
+
+    <section id="etapa3" class="etapa">
+      <h2><span>3</span> Comparação temporal</h2>
+      <div class="controles cartao">
+        <label>Modo
+          <select id="sel-modo">
+            <option value="lado">Lado a lado + subtração</option>
+            <option value="anim">Animação (pisca-pisca)</option>
+            <option value="sub">Subtração ampliada</option>
+          </select>
+        </label>
+        <label>Época A <select id="sel-epA"></select></label>
+        <label>Época B <select id="sel-epB"></select></label>
+        <label>Animar <select id="sel-fonte"><option value="epocas">pilhas por época</option><option value="quadros">quadros individuais</option></select></label>
+        <label>Contraste <select id="sel-stretch"><option value="asinh">asinh</option><option value="log">log</option><option value="sqrt">raiz</option><option value="linear">linear</option></select></label>
+        <label>Cores <select id="sel-cmap"></select></label>
+        <label class="check"><input type="checkbox" id="chk-wave" checked> Comparar só λ equivalentes</label>
+        <label class="check"><input type="checkbox" id="chk-norm" checked> Normalizar fluxo</label>
+      </div>
+      <div class="controles cartao">
+        <span>Sobreposições:</span>
+        <label class="check"><input type="checkbox" id="ov-alvo" checked> Alvo previsto</label>
+        <label class="check"><input type="checkbox" id="ov-cat"> Catálogo (Gaia/CatWISE)</label>
+        <label class="check"><input type="checkbox" id="ov-det" checked> Candidatos</label>
+        <label class="check"><input type="checkbox" id="ov-marks" checked> Marcações</label>
+        <label class="check"><input type="checkbox" id="chk-marcar"> Modo marcar (clique na imagem)</label>
+      </div>
+      <div id="viewer" class="viewer modo-lado">
+        <figure><canvas id="cv-a" width="408" height="408" tabindex="0" aria-label="Imagem da época A"></canvas><figcaption id="cap-a"></figcaption></figure>
+        <figure class="so-lado"><canvas id="cv-b" width="408" height="408" tabindex="0" aria-label="Imagem da época B"></canvas><figcaption id="cap-b"></figcaption></figure>
+        <figure class="so-lado so-sub"><canvas id="cv-d" width="408" height="408" tabindex="0" aria-label="Imagem diferença B menos A"></canvas><figcaption id="cap-d"></figcaption></figure>
+      </div>
+      <div class="anim-ctrl so-anim cartao">
+        <button id="btn-play" aria-label="Reproduzir">▶</button>
+        <input id="rng-frame" type="range" min="0" max="0" value="0" aria-label="Quadro">
+        <label>Velocidade <input id="rng-vel" type="range" min="1" max="10" value="3"></label>
+        <span id="lbl-frame" class="nota"></span>
+      </div>
+      <div class="linha">
+        <button id="btn-gif">Exportar GIF</button>
+        <button id="btn-webm">Exportar vídeo (WebM)</button>
+        <button id="btn-png">Exportar PNG</button>
+        <span class="nota">Norte para cima, leste à esquerda · 6,15″/pixel · campo de ~5,2′.</span>
+      </div>
+      <p id="pix-info" class="msg" role="status"></p>
+      <form id="form-marca" class="cartao oculto">
+        <b>Nova marcação</b> <span id="marca-pos"></span>
+        <div class="linha">
+          <label>Tipo <select id="marca-tipo"><option>Objeto em movimento</option><option>Mudança de brilho</option><option>Fonte nova / transitória</option><option>Provável artefato</option><option>Outro</option></select></label>
+          <label>Nota <input id="marca-nota" maxlength="200"></label>
+          <button type="submit" class="primario">Salvar</button><button type="button" id="marca-cancel">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="etapa4" class="etapa">
+      <h2><span>4</span> Detecção de candidatos</h2>
+      <div class="controles cartao">
+        <label>Limiar de detecção <input id="in-nsigma" type="number" min="3" max="20" step="0.5" value="6"> σ</label>
+        <label>Deslocamento mínimo <input id="in-minshift" type="number" min="0.1" max="5" step="0.05" value="0.3"> px</label>
+        <label>Significância mínima <input id="in-minsig" type="number" min="2" max="20" step="0.5" value="4"> σ</label>
+        <button id="btn-detectar" class="primario">Detectar movimento</button>
+        <button id="btn-bandas">Verificar em todas as bandas</button>
+      </div>
+      <div id="det-resumo" class="cartao">Execute a detecção para comparar as épocas A e B.</div>
+      <div id="alvo-medida" class="cartao oculto"></div>
+      <div class="tabela"><table id="tab-cand"><thead><tr><th>#</th><th>Posição</th><th>Deslocamento</th><th>μα* / μδ medido (mas/ano)</th><th>Catálogo</th><th>Confiabilidade</th><th>Notas</th></tr></thead><tbody></tbody></table></div>
+      <h3>Brilho ao longo do tempo <small id="fot-alvo"></small></h3>
+      <p class="nota">Cada quadro SPHEREx mede um comprimento de onda diferente (filtro linear variável). Por isso o brilho é mostrado em função de λ, por época: variação real aparece como deslocamento entre épocas no <i>mesmo</i> λ.</p>
+      <div class="duas">
+        <div id="plot-sed" class="plotbox"></div>
+        <div id="plot-lc" class="plotbox"></div>
+      </div>
+      <div id="var-resumo" class="cartao"></div>
+    </section>
+
+    <section id="etapa5" class="etapa">
+      <h2><span>5</span> Resultados e compartilhamento</h2>
+      <div class="duas">
+        <div class="cartao">
+          <h3>Marcações</h3>
+          <label>Seu nome (opcional) <input id="in-autor" maxlength="60"></label>
+          <ul id="lista-marcas" class="marcas"></ul>
+          <div class="linha">
+            <button id="btn-import">Importar marcações (JSON)</button>
+            <input id="file-import" type="file" accept="application/json" hidden>
+            <button id="btn-limpar">Limpar marcações</button>
+          </div>
+        </div>
+        <div class="cartao">
+          <h3>Exportar</h3>
+          <div class="pilha">
+            <button id="btn-relatorio" class="primario">Relatório completo (HTML)</button>
+            <button id="btn-csv">Candidatos (CSV)</button>
+            <button id="btn-json">Sessão e marcações (JSON)</button>
+            <button id="btn-link">Copiar link compartilhável</button>
+          </div>
+          <p id="share-msg" class="msg" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="ciencia" class="etapa ciencia">
+      <h2>Como funciona — ciência e limitações</h2>
+      <div class="grade3">
+        <article class="cartao"><h3>Dados</h3><p>Imagens nível 2 da SPHEREx (coleção <code>spherex_dr1</code>, NASA/IPAC IRSA), lidas diretamente do bucket público da AWS. Seis detectores (D1–D6) cobrem 0,75–5,0 µm; um filtro linear variável faz cada posição do detector medir um λ diferente (102 canais no total). Pixels de 6,15″.</p></article>
+        <article class="cartao"><h3>Alinhamento</h3><p>Cada recorte é reprojetado com a solução astrométrica WCS+SIP da própria imagem para uma grade tangente comum, centrada no alvo, com norte para cima. Pixels com bandeiras de qualidade graves (saturação, transientes, pixels quentes/frios) viram “sem dado”; artefatos (fantasmas, persistência, rastros) reduzem a confiabilidade.</p></article>
+        <article class="cartao"><h3>Comparação</h3><p>Os quadros de cada época são empilhados pela mediana (reduz ruído e artefatos). A subtração B − A usa fundo removido e normalização fotométrica. Com “λ equivalentes” ativo, só entram quadros cujo λ no alvo difere menos de 1% entre épocas.</p></article>
+        <article class="cartao"><h3>Detecção</h3><p>Fontes acima de Nσ (σ robusto por MAD), centroides por momentos, associação mútua entre épocas, correção do registro residual pela mediana das estrelas de campo e teste de significância do deslocamento. O movimento próprio medido é comparado ao do catálogo (Gaia DR3/CatWISE2020) propagado para cada época.</p></article>
+        <article class="cartao"><h3>Confiabilidade</h3><p>Índice 0–100, heurístico e transparente: significância, SNR, saturação, borda, artefatos e consistência entre bandas. Não é probabilidade de descoberta. Movimento aparente pode vir de paralaxe (a SPHEREx observa de pontos diferentes da órbita da Terra), de mistura de fontes ou de artefatos.</p></article>
+        <article class="cartao"><h3>Limitações</h3><p>Até agora há ~2 épocas por região (intervalo ~6 meses; mais visitas perto dos polos da eclíptica). Movimento &lt; ~0,3 px (≈2″) entre épocas é difícil de medir. Estrelas muito brilhantes saturam. Pares próximos (&lt; 6″) não são resolvidos. Regiões fora dos alvos preparados exigem rodar o pipeline (veja o README).</p></article>
+      </div>
+      <h3>Testes com os objetos do desafio</h3>
+      <div class="tabela"><table><thead><tr><th>Objeto</th><th>Objetivo</th><th>Bandas</th><th>O que esperar</th></tr></thead><tbody id="tab-testes"></tbody></table></div>
+      <p class="nota">Fontes: SPHEREx DR1 — NASA/IPAC Infrared Science Archive (IRSA); Gaia DR3 (ESA) e CatWISE2020 via IRSA TAP; mapa Aladin Lite e HiPS SPHEREx do CDS (Strasbourg); resolução de nomes Sesame (CDS). Recursos do desafio: <a href="https://www.spaceappschallenge.org/2026/challenges/planet-x-and-spherex/?tab=resources">Planeta X e SPHEREx — NASA Space Apps 2026</a>.</p>
+    </section>
+  </main>
+  <footer class="rodape">SPHEREx Motion Explorer · NASA Space Apps Challenge 2026 · Desafio 12 — Planeta X e SPHEREx. Projeto educacional sem afiliação oficial com a NASA.</footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
