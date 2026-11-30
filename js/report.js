@@ -45,7 +45,7 @@ export function buildReportHTML({ meta, band, epochA, epochB, reg, cands, target
 <p><b>${escapeHtml(meta.name)}</b> — ${escapeHtml(meta.kind)}<br>Centro da grade (época ${meta.center.epoch}): ${formatRA(meta.center.ra)} ${formatDec(meta.center.dec)}<br>
 Referência: ${escapeHtml(ref.source)} — μα* = ${f(ref.pmra, 1)} mas/ano, μδ = ${f(ref.pmdec, 1)} mas/ano ${ref.mag ? "— " + escapeHtml(ref.mag) : ""}</p>
 <h2>Comparação temporal</h2>
-<p>${escapeHtml(epochA.label)}: ${formatDate(epochA.mjdStart)}–${formatDate(epochA.mjdEnd)} (${epochA.frames.length} quadros) × ${escapeHtml(epochB.label)}: ${formatDate(epochB.mjdStart)}–${formatDate(epochB.mjdEnd)} (${epochB.frames.length} quadros). Intervalo: ${f(epochB.jyear - epochA.jyear, 3)} ano.<br>
+<p>${escapeHtml(epochA.label)}: ${formatDate(epochA.mjdStart)}–${formatDate(epochA.mjdEnd)} (${epochA.used ?? epochA.frames.length} de ${epochA.frames.length} quadros na comparação) × ${escapeHtml(epochB.label)}: ${formatDate(epochB.mjdStart)}–${formatDate(epochB.mjdEnd)} (${epochB.used ?? epochB.frames.length} de ${epochB.frames.length} quadros na comparação). Intervalo: ${f(epochB.jyear - epochA.jyear, 3)} ano.<br>
 Parâmetros: limiar ${params.nsigma}σ, deslocamento mínimo ${params.minShift} px, comprimentos de onda equivalentes: ${params.matchWave ? "sim" : "não"}.<br>
 Registro residual: Δx = ${f(reg.dx, 2)} px, Δy = ${f(reg.dy, 2)} px, dispersão ${f(reg.scatter, 2)} px (${reg.n} estrelas).</p>
 ${images ? `<div class="imgs">${images.map((im) => `<figure><img src="${im.src}" alt="${escapeHtml(im.label)}"><figcaption>${escapeHtml(im.label)}</figcaption></figure>`).join("")}</div>` : ""}
