@@ -200,18 +200,30 @@ function framesForComparison() {
   if ($("chk-wave").checked && state.epA !== state.epB) {
     const m = matchWavelengths(A, B, 0.01);
     if (m.a.length && m.b.length) return { A: m.a, B: m.b, matched: true };
+    return { A, B, matched: false, noMatch: true };
   }
   return { A, B, matched: false };
+}
+
+function invalidateDetection() {
+  if (!state.detRun && !state.cands.length) return;
+  state.detRun = null;
+  state.cands = [];
+  state.targetMeasure = null;
+  $("det-resumo").innerHTML = `<p class="nota">A comparação mudou; rode a detecção novamente.</p>`;
+  $("alvo-medida").classList.add("oculto");
+  renderCandidates();
 }
 
 function rebuildStacks() {
   if (!state.epochs.length) return;
   const n = state.meta.grid.size;
-  const { A, B, matched } = framesForComparison();
+  const { A, B, matched, noMatch } = framesForComparison();
+  invalidateDetection();
   const a = medianStack(A, n);
   const b = medianStack(B, n);
   const diff = difference(inpaint(a, n), inpaint(b, n), { normalize: $("chk-norm").checked });
-  state.stacks = { A, B, a, b, diff: diff.image, scale: diff.scale, matched, maskA: combineMasks(A, n), maskB: combineMasks(B, n) };
+  state.stacks = { A, B, a, b, diff: diff.image, scale: diff.scale, matched, noMatch, maskA: combineMasks(A, n), maskB: combineMasks(B, n) };
   $("rng-frame").max = String(animationItems().length - 1);
   state.frameIdx = Math.min(state.frameIdx, animationItems().length - 1);
   render();
@@ -334,7 +346,7 @@ function render() {
     drawOverlays($("cv-d"), eB.jyear);
     $("cap-a").textContent = `A: ${eA.label} · ${formatDate(eA.mjd)} · ${st.A.length} quadros · ${wl(st.A)}`;
     $("cap-b").textContent = `B: ${eB.label} · ${formatDate(eB.mjd)} · ${st.B.length} quadros · ${wl(st.B)}`;
-    $("cap-d").textContent = `B − A (vermelho = mais brilho em B; azul = em A)${st.matched ? " · λ equivalentes" : ""}${$("chk-norm").checked ? ` · escala ${fmt(st.scale, 3)}` : ""}. Um par azul/vermelho indica deslocamento.`;
+    $("cap-d").textContent = `B − A (vermelho = mais brilho em B; azul = em A)${st.matched ? " · λ equivalentes" : st.noMatch ? " · ATENÇÃO: nenhum par com λ equivalente (≤ 1%) — diferença pode refletir só o espectro" : ""}${$("chk-norm").checked ? ` · escala ${fmt(st.scale, 3)}` : ""}. Um par azul/vermelho indica deslocamento.`;
   }
 }
 
@@ -457,6 +469,10 @@ function runDetection() {
     $("det-resumo").innerHTML = `<p class="msg erro">Escolha duas épocas diferentes (A e B) na etapa 3.</p>`;
     return;
   }
+  if (state.stacks.noMatch) {
+    $("det-resumo").innerHTML = `<p class="msg erro">Nenhum quadro das épocas A e B tem λ equivalente (≤ 1%) nesta banda. Escolha outras épocas/banda ou desative “Comparar só λ equivalentes” sabendo que diferenças espectrais imitam variação.</p>`;
+    return;
+  }
   const params = detectParams();
   const eA = state.epochs[state.epA], eB = state.epochs[state.epB];
   const st = state.stacks;
@@ -486,7 +502,10 @@ function measureTarget(r) {
   const pB = pos(state.epochs[state.epB].jyear);
   const st = state.stacks;
   // Usa a fonte associada mais próxima da posição prevista (centroide robusto a saturação).
-  const pair = r.m.pairs.filter((p) => Math.hypot(p.a.x - pA.x, p.a.y - pA.y) < 2.5)
+  // Rejeita a fonte se outra estrela do catálogo estiver mais perto dela do que a posição prevista do alvo.
+  const others = catalogOnGrid(state.meta.catalog, r.eA ? r.eA.jyear : state.epochs[state.epA].jyear, g).filter((s) => Math.hypot(s.x - pA.x, s.y - pA.y) > 0.5);
+  const isTarget = (p) => { const d = Math.hypot(p.a.x - pA.x, p.a.y - pA.y); return others.every((s) => Math.hypot(s.x - p.a.x, s.y - p.a.y) > d); };
+  const pair = r.m.pairs.filter((p) => Math.hypot(p.a.x - pA.x, p.a.y - pA.y) < 2.5 && isTarget(p))
     .sort((p, q) => Math.hypot(p.a.x - pA.x, p.a.y - pA.y) - Math.hypot(q.a.x - pA.x, q.a.y - pA.y))[0];
   const mA = pair ? pair.a : recenter(st.a, n, pA.x, pA.y, 1.5);
   const mB = pair ? pair.b : recenter(st.b, n, pB.x, pB.y, 1.5);
@@ -495,7 +514,7 @@ function measureTarget(r) {
   const pmMeas = { pmra: (-dx * g.scale * 1000) / r.dt, pmdec: (dy * g.scale * 1000) / r.dt };
   const fA = aperture(st.a, n, mA.x, mA.y), fB = aperture(st.b, n, mB.x, mB.y);
   const snr = pair ? Math.min(pair.a.snr, pair.b.snr) : Math.min(fA.flux / (fA.err || 1), fB.flux / (fB.err || 1));
-  const detected = Boolean(pair) || snr > 5;
+  const detected = Boolean(pair) || (snr > 5 && isTarget({ a: mA }));
   const errPx = Math.hypot(r.reg.scatter, 1.5 / Math.max(snr, 1), 0.1, mA.saturated || mB.saturated ? 0.3 : 0);
   const ok = Math.hypot(dx - pdx, dy - pdy) <= 3 * errPx;
   const text = detected
@@ -664,9 +683,9 @@ function bind() {
   $("btn-explorar").addEventListener("click", exploreRegion);
   $("sel-survey").addEventListener("change", () => state.sky?.setSurvey($("sel-survey").value));
   $("sel-band").addEventListener("change", () => selectBand($("sel-band").value));
-  $("sel-epA").addEventListener("change", () => { state.epA = Number($("sel-epA").value); state.cands = []; rebuildStacks(); });
-  $("sel-epB").addEventListener("change", () => { state.epB = Number($("sel-epB").value); state.cands = []; rebuildStacks(); });
-  for (const id of ["chk-wave", "chk-norm"]) $(id).addEventListener("change", () => { state.cands = []; rebuildStacks(); });
+  $("sel-epA").addEventListener("change", () => { state.epA = Number($("sel-epA").value); rebuildStacks(); });
+  $("sel-epB").addEventListener("change", () => { state.epB = Number($("sel-epB").value); rebuildStacks(); });
+  for (const id of ["chk-wave", "chk-norm"]) $(id).addEventListener("change", () => { rebuildStacks(); });
   for (const id of ["sel-modo", "sel-stretch", "sel-cmap", "ov-alvo", "ov-cat", "ov-det", "ov-marks"]) $(id).addEventListener("change", render);
   $("sel-fonte").addEventListener("change", () => { state.frameIdx = 0; $("rng-frame").max = String(animationItems().length - 1); render(); });
   $("btn-play").addEventListener("click", () => setPlaying(!state.playing));
