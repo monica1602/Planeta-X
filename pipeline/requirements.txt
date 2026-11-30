@@ -1,0 +1,5 @@
+astropy>=6.0
+numpy>=1.24
+scipy>=1.10
+s3fs>=2024.2
+requests>=2.31
